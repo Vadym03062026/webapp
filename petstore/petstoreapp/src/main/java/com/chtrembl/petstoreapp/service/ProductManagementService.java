@@ -13,7 +13,9 @@ import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.chtrembl.petstoreapp.config.Constants.CATEGORY;
 import static com.chtrembl.petstoreapp.config.Constants.OPERATION;
@@ -30,7 +32,7 @@ public class ProductManagementService {
     private final ContainerEnvironment containerEnvironment;
     private final ProductServiceClient productServiceClient;
 
-    public Collection<Product> getProductsByCategory(String category, List<Tag> tags) {
+    public Collection<Product> getProductsByCategory(String category, List<Tag> tags) throws Exception {
         List<Product> products;
 
         MDC.put(OPERATION, "getProducts");
@@ -43,10 +45,22 @@ public class ProductManagementService {
                 requestId, traceId, category);
 
         try {
+            Map<String, String> eventProperties = new HashMap<>(this.sessionUser.getCustomEventProperties());
+            eventProperties.put("username", this.sessionUser.getName());
+            eventProperties.put("sessionId", this.sessionUser.getSessionId() != null ? this.sessionUser.getSessionId() : "unknown");
+            eventProperties.put("requestedCategory", category);
+
             this.sessionUser.getTelemetryClient().trackEvent(
-                    String.format("PetStoreApp user %s is requesting to retrieve products from the ProductService",
-                            this.sessionUser.getName()),
-                    this.sessionUser.getCustomEventProperties(), null);
+                    "ProductsByCategory_Requested",
+                    eventProperties,
+                    null);
+
+            log.info("Telemetry event sent: user={}, sessionId={}, category={}",
+                    this.sessionUser.getName(), this.sessionUser.getSessionId(), category);
+
+            if (true) {
+                throw new Exception("Cannot move further");
+            }
 
             products = productServiceClient.getProductsByStatus(AVAILABLE.getValue());
             this.sessionUser.setProducts(products);
@@ -63,8 +77,18 @@ public class ProductManagementService {
                         .toList();
             }
 
-            log.info("Successfully retrieved {} products for category {} with tags {} [RequestID: {}, TraceID: {}]",
-                    products.size(), category, tags, requestId, traceId);
+            int productCount = products.size();
+
+            log.info("Returning {} product(s) for category={} tags={} to user={}, sessionId={} [RequestID: {}, TraceID: {}]",
+                    productCount, category, tags, this.sessionUser.getName(), this.sessionUser.getSessionId(), requestId, traceId);
+
+            this.sessionUser.getTelemetryClient().trackMetric(
+                    "ProductsByCategory_ReturnedCount",
+                    productCount,
+                    1,
+                    productCount,
+                    productCount,
+                    eventProperties);
 
             return products;
         } catch (FeignException fe) {
