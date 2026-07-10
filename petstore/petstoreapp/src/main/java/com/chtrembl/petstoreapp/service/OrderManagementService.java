@@ -1,5 +1,6 @@
 package com.chtrembl.petstoreapp.service;
 
+import com.chtrembl.petstoreapp.client.OrderItemsReserverClient;
 import com.chtrembl.petstoreapp.client.OrderServiceClient;
 import com.chtrembl.petstoreapp.exception.OrderServiceException;
 import com.chtrembl.petstoreapp.model.Order;
@@ -30,6 +31,7 @@ public class OrderManagementService {
 
     private final User sessionUser;
     private final OrderServiceClient orderServiceClient;
+    private final OrderItemsReserverClient orderItemsReserverClient;
 
     public void updateOrder(long productId, int quantity, boolean completeOrder) {
         MDC.put(OPERATION, "updateOrder");
@@ -49,6 +51,8 @@ public class OrderManagementService {
             Order resultOrder = orderServiceClient.createOrUpdateOrder(orderJSON);
             log.info("Successfully updated order: {}", resultOrder);
 
+            // Asynchronously reserve items — failure must not break cart UX
+            sendReservation(resultOrder);
         } catch (FeignException fe) {
             log.error("Unable to update order via Feign client: HTTP {} - {}", fe.status(), fe.getMessage(), fe);
             this.sessionUser.getTelemetryClient().trackException(fe);
@@ -97,6 +101,35 @@ public class OrderManagementService {
         }
     }
 
+    /**
+     * Sends the current order state to OrderItemsReserver so it is persisted
+     * as {sessionId}.json in Blob Storage. Non-critical: exceptions are swallowed.
+     */
+    private void sendReservation(Order order) {
+        try {
+            String sessionId = this.sessionUser.getSessionId();
+
+            // Build the reservation payload enriched with session ID
+            ReservationPayload payload = new ReservationPayload(
+                    sessionId,
+                    order.getId(),
+                    order.getEmail(),
+                    order.getStatus() != null ? order.getStatus().toString() : null,
+                    order.getProducts()
+            );
+
+            String reservationJson = new ObjectMapper()
+                    .setSerializationInclusion(JsonInclude.Include.NON_NULL)
+                    .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+                    .writeValueAsString(payload);
+
+            orderItemsReserverClient.reserveOrderItems(reservationJson);
+            log.info("Reservation sent for session: {}", sessionId);
+        } catch (Exception e) {
+            log.warn("Could not send reservation to OrderItemsReserver (non-fatal): {}", e.getMessage());
+        }
+    }
+
     private Order buildOrderUpdate(long productId, int quantity, boolean completeOrder) {
         Order updatedOrder = new Order();
         updatedOrder.setId(this.sessionUser.getSessionId());
@@ -139,4 +172,12 @@ public class OrderManagementService {
         MDC.remove(QUANTITY);
         MDC.remove(COMPLETE_ORDER);
     }
+
+    private record ReservationPayload(
+            String sessionId,
+            String orderId,
+            String email,
+            String status,
+            List<Product> products) {}
+
 }
