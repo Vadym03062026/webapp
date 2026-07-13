@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,13 +25,16 @@ import java.util.List;
 @RestController
 @RequestMapping("/petstorepetservice/v2")
 @Slf4j
-@RequiredArgsConstructor
 @Tag(name = "Pet", description = "Pet Store Pet API")
 public class PetController {
 
 	private final PetService petService;
 
-	@Operation(
+    public PetController(@Qualifier("petServiceImpl") PetService petService) {
+        this.petService = petService;
+    }
+
+    @Operation(
 			summary = "Find pets by status",
 			description = "Returns a list of pets filtered by their status (available, pending, sold)"
 	)

@@ -1,7 +1,7 @@
 package com.chtrembl.petstore.order.controller;
 
 import com.chtrembl.petstore.order.model.ContainerEnvironment;
-import com.chtrembl.petstore.order.service.CacheService;
+import com.chtrembl.petstore.order.service.impl.CacheService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

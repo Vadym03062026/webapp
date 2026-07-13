@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,12 +19,17 @@ import java.util.Map;
 @RestController
 @RequestMapping("/petstorepetservice/v2")
 @Slf4j
-@RequiredArgsConstructor
 @Tag(name = "Info", description = "Pet Store Pet Service Information API")
 public class InfoController {
 
     private final ContainerEnvironment containerEnvironment;
     private final PetService petService;
+
+    public InfoController(ContainerEnvironment containerEnvironment,
+                          @Qualifier("petServiceImpl") PetService petService) {
+        this.containerEnvironment = containerEnvironment;
+        this.petService = petService;
+    }
 
     @Operation(
             summary = "Health check",

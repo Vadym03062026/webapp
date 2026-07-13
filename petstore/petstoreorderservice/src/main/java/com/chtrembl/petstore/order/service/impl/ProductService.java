@@ -1,4 +1,4 @@
-package com.chtrembl.petstore.order.service;
+package com.chtrembl.petstore.order.service.impl;
 
 import com.chtrembl.petstore.order.model.Product;
 import com.fasterxml.jackson.core.type.TypeReference;

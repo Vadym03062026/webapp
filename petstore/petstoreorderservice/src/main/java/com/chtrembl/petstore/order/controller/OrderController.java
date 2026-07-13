@@ -3,7 +3,7 @@ package com.chtrembl.petstore.order.controller;
 import com.chtrembl.petstore.order.model.Order;
 import com.chtrembl.petstore.order.model.Product;
 import com.chtrembl.petstore.order.service.OrderService;
-import com.chtrembl.petstore.order.service.ProductService;
+import com.chtrembl.petstore.order.service.impl.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -13,8 +13,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -30,13 +30,18 @@ import java.util.List;
 @RestController
 @RequestMapping("/petstoreorderservice/v2")
 @Slf4j
-@RequiredArgsConstructor
 @Tag(name = "Store", description = "Pet Store Order API")
 @Validated
 public class OrderController {
 
     private final OrderService orderService;
     private final ProductService productService;
+
+    public OrderController(@Qualifier("orderServiceImpl") OrderService orderService,
+                           ProductService productService) {
+        this.orderService = orderService;
+        this.productService = productService;
+    }
 
     @Operation(
             summary = "Place an order for a product",
@@ -62,7 +67,7 @@ public class OrderController {
         // Enrich order with product details from product service
         List<Product> availableProducts = productService.getAvailableProducts();
         orderService.enrichOrderWithProductDetails(updatedOrder, availableProducts);
-        
+
         log.info("Successfully processed order: {}", updatedOrder.getId());
 
         return ResponseEntity.ok(updatedOrder);
