@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
@@ -32,16 +33,11 @@ import java.util.List;
 @Slf4j
 @Tag(name = "Store", description = "Pet Store Order API")
 @Validated
+@RequiredArgsConstructor
 public class OrderController {
 
     private final OrderService orderService;
     private final ProductService productService;
-
-    public OrderController(@Qualifier("orderServiceImpl") OrderService orderService,
-                           ProductService productService) {
-        this.orderService = orderService;
-        this.productService = productService;
-    }
 
     @Operation(
             summary = "Place an order for a product",
