@@ -6,8 +6,6 @@ petstore:
       url: ${PETSTOREPRODUCTSERVICE_URL:http://localhost:8082}
     order:
       url: ${PETSTOREORDERSERVICE_URL:http://localhost:8083}
-    reserver:
-      url: ${ORDERITEMSRESERVER_URL:http://localhost:7071}
   security:
     # Enable in Module 10
     enabled: ${PETSTORE_SECURITY_ENABLED:false}
@@ -63,6 +61,12 @@ spring:
             token-uri: https://${AZURE_TENANT_DOMAIN}.ciamlogin.com/${AZURE_TENANT_DOMAIN}.onmicrosoft.com/oauth2/v2.0/token
             jwk-set-uri: https://${AZURE_TENANT_DOMAIN}.ciamlogin.com/${AZURE_TENANT_DOMAIN}.onmicrosoft.com/discovery/v2.0/keys
             user-name-attribute: sub
+
+azure:
+  servicebus:
+    connection-string: ${SERVICE_BUS_CONNECTION_STRING}
+    queue-name: ${SERVICE_BUS_QUEUE_NAME:orderitems-reserve}
+
 logging:
   level:
     root: INFO
